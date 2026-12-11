@@ -63,17 +63,6 @@ Defects found in review and not yet fixed.
 - **kind:** defect
 - **found:** 2026-12-11
 
-### K8 · `zero` and `copy` of a `HistoryState` of a key with its own bar give wrong keys.
-
-- **location:** `src/data/state.jl` `function _solution_then_vectorfield(stkeys::Tuple`
-- **evidence:** `hb = HistoryState(State(0.0, (q̄ = StateVariable(rand(3)),)))` has keys
-  `(:q̄̄, :q̄̇̄)`. `_strip_bar` strips every bar, so `_strip_bar(:q̄̄) == :q`, the layout check fails,
-  and `zero(hb)` takes the constructor path, which spells the dotted key `q̄̄̇`; `copy(hb)` fails its
-  key assertion with an `AssertionError`. Stripping one trailing bar instead of all bars fixes the
-  check. No package builds a state with a barred key.
-- **kind:** defect
-- **found:** 2026-12-11
-
 ### K9 · `copy` of a `State` built with reordered keys fails.
 
 - **location:** `src/data/state.jl` `function Base.copy(st::State)`

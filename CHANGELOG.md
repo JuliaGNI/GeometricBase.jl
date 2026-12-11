@@ -38,6 +38,9 @@ makes it worth keeping.
 - **`zero` of a `HistoryState` has the keys of that state.** The key `q̇̄` was spelled `q̄̇`, so
   `keys(zero(hst)) != keys(hst)`. A `HistoryState` of a state with merged keys keeps the wrong key
   (K7).
+- **`zero` and `copy` of a `HistoryState` of a key with its own bar keep its keys (K8).** The
+  internal `_strip_bar` and `_strip_dot` remove one mark, not every trailing mark, so the history
+  of `q̄` has the vector-field key `q̄̇̄` and `copy` no longer fails its key assertion.
 
 ## [0.15.5] — 2026-11-17
 

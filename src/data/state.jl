@@ -24,8 +24,11 @@ _add_symbol(s::Symbol, c::Char) = Symbol(normalize("$(s)$(c)"))
 _add_bar(s::Symbol) = _add_symbol(s, Char(0x0304))
 _add_dot(s::Symbol) = _add_symbol(s, Char(0x0307))
 
-# Removes a dot or bar from a symbol.
-_strip_symbol(s::Symbol, c::Char) = Symbol(strip(normalize(String(s); decompose = true), c))
+# Removes the last dot or bar from a symbol.
+function _strip_symbol(s::Symbol, c::Char)
+    d = normalize(String(s); decompose = true)
+    Symbol(endswith(d, c) ? chop(d) : d)
+end
 _strip_bar(s::Symbol) = _strip_symbol(s, Char(0x0304))
 _strip_dot(s::Symbol) = _strip_symbol(s, Char(0x0307))
 

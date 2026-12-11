@@ -18,6 +18,8 @@ Random.seed!(1234)
 
     @test _strip_bar(:q̄) == :q
     @test _strip_dot(:q̇) == :q
+    @test _add_bar(_strip_bar(_add_bar(:q̄))) == _add_bar(:q̄)
+    @test _strip_bar(:q) == :q
 
     @test _add_symbol(:q, Char(0x0304)) == :q̄
     @test _add_symbol(:q, Char(0x0307)) == :q̇
@@ -239,6 +241,12 @@ end
     @test keys(zero(mst)) == keys(mst)
     @test keys(copy(mst)) == keys(mst)
     @test parent(copy(mst).q) == parent(mst.q)
+
+    # a history state of a key that carries its own bar
+    hb = HistoryState(State(0.0, (q̄ = StateVariable(rand(3)),)))
+    @test keys(zero(hb)) == keys(hb)
+    @test keys(copy(hb)) == keys(hb)
+    @inferred zero(hb)
 
     # a state built with its keys reordered: each key gets the zero of its own variable
     a = State(0.0, (q = StateVariable(rand(3)),))
