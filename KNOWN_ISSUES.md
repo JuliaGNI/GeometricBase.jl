@@ -51,3 +51,14 @@ Defects found in review and not yet fixed.
   a message that names no solver and no integrator.
 - **kind:** defect
 - **found:** 2026-10-11
+
+### K7 · `zero` and `copy` of a `HistoryState` of a state with merged keys give wrong keys.
+
+- **location:** `src/data/state.jl` `function Base.zero(st::State)`
+- **evidence:** a solution key equal to a dotted vector-field key merges with it:
+  `mst = State(0.0, (q = StateVariable(rand(3)), q̇ = VectorfieldVariable(rand(3))))` has keys
+  `(:q, :q̇)`. `hm = HistoryState(mst)` has keys `(:q̄, :q̇̄)`. `zero(hm)` takes the constructor
+  path, which dots `:q̄` again, and has keys `(:q̄, :q̇̄, :q̄̇)`; `copy(hm)` then fails its key
+  assertion with an `AssertionError`. No package builds a state with merged keys.
+- **kind:** defect
+- **found:** 2026-12-11
