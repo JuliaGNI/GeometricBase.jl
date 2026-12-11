@@ -230,6 +230,13 @@ end
 
     hst = HistoryState(st)
     @test keys(zero(hst)) == keys(hst)
+
+    # a solution key equal to a dotted vector-field key merges with it
+    mst = State(0.0, (q = StateVariable(rand(3)), q̇ = VectorfieldVariable(rand(3))))
+    @test keys(mst) == (:q, :q̇)
+    @test keys(zero(mst)) == keys(mst)
+    @test keys(copy(mst)) == keys(mst)
+    @test parent(copy(mst).q) == parent(mst.q)
 end
 
 @testset "$(rpad("State of an Empty or Scalar State Variable",80))" begin
