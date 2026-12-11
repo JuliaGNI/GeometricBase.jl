@@ -12,6 +12,29 @@ here: the record of that history is `git log` and the tags. It is named as a gap
 reconstructed, because a changelog assembled after the fact loses exactly the reasoning that
 makes it worth keeping.
 
+## [Unreleased] — targeting 0.15.6
+
+### Changed
+
+- **`State` access by a `Symbol` known only at runtime no longer dispatches on `Val(s)`.**
+  `getindex(st::State, s::Symbol)` and `setproperty!(st::State, s, x)` branch on the keys of the
+  state in generated code. A dynamic `st.t = x` allocates 0 bytes, where it allocated 384. A loop
+  over the 6 keys of an IDAE-like state with `st[k]` allocates 224 bytes, where it allocated 2432;
+  what remains is the box of the heterogeneous return value, which the caller sees.
+  `GeometricSolution` of GeometricSolutions runs both once per stored time step when it builds a
+  solution, so building a solution allocates less.
+- **`zero(st::State)` takes its keys from the type** and builds no dotted `Symbol` from strings.
+  It allocates 416 bytes for a `(t, q)` state, where it allocated 1056, and 992 bytes for the
+  IDAE-like state, where it allocated 2304; the rest are the arrays of the new variables.
+- **`setproperty!(st::State, s, x)` returns `x`**, as `setfield!` does. It returned the variable
+  that was copied into. The value of the expression `st.q = x` is `x` either way, so only a call
+  of `setproperty!` itself sees the difference.
+
+### Fixed
+
+- **`zero` of a `HistoryState` has the keys of that state.** The key `q̇̄` was spelled `q̄̇`, so
+  `keys(zero(hst)) != keys(hst)`.
+
 ## [0.15.5] — 2026-11-17
 
 ### Changed
