@@ -73,3 +73,13 @@ Defects found in review and not yet fixed.
   constructor builds such a state.
 - **kind:** defect
 - **found:** 2026-12-11
+
+### K10 · `zero` and `copy` of a `HistoryState` of a `HistoryState` give wrong keys.
+
+- **location:** `src/data/state.jl` `function _solution_then_vectorfield(stkeys::Tuple`
+- **evidence:** for `hh = HistoryState(HistoryState(st))`, the vector-field key of `q` is
+  `q̇̄̄`, while the layout check expects `_add_bar(_add_dot(_strip_bar(:q̄̄)))`, which is `q̄̇̄`. So
+  `zero(hh)` takes the constructor path, which spells the key `q̄̄̇`, and `copy(hh)` fails its key
+  assertion with an `AssertionError`. No package nests `HistoryState`.
+- **kind:** defect
+- **found:** 2026-12-11
