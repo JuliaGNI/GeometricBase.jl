@@ -150,14 +150,15 @@ function Base.getproperty(st::State, s::Symbol)
     end
 end
 
-function Base.setproperty!(st::State, s::Symbol, x)
-    if haskey(getfield(st, :state), s)
-        return copy!(getfield(st, :state)[s], x)
-    elseif s === :t
-        return copy!(getfield(st, :time), x)
-    else
-        return setfield!(st, s, x)
+# One branch per state key, so that a `Symbol` known only at runtime selects its variable without
+# a dynamic `getfield`, which boxes the variable.
+@generated function Base.setproperty!(st::State, s::Symbol, x)
+    ex = :(s === :t ? copy!(getfield(st, :time), x) : setfield!(st, s, x))
+    for k in reverse(fieldnames(fieldtype(st, :state)))
+        ex = :(s === $(QuoteNode(k)) ?
+               copy!(getfield(getfield(st, :state), $(QuoteNode(k))), x) : $ex)
     end
+    return :($ex; return x)
 end
 
 timevariable(st::State) = st.time
@@ -173,7 +174,14 @@ variables(st::State) = values(state(st))
 Passes `getindex` on to the state in `State`.
 """
 Base.getindex(st::State, ::Val{s}) where {s} = getindex(state(st), s)
-Base.getindex(st::State, s::Symbol) = getindex(st, Val(s))
+# One branch per key, as in `setproperty!`.
+@generated function Base.getindex(st::State, s::Symbol)
+    ex = :(getindex(state(st), s))
+    for k in reverse(fieldnames(fieldtype(st, :state)))
+        ex = :(s === $(QuoteNode(k)) ? getindex(st, $(Val(k))) : $ex)
+    end
+    return ex
+end
 @generated function Base.getindex(st::State, i::Int)
     ks = fieldnames(fieldtype(st, :state))
     ex = :(throw(BoundsError(st, i)))
@@ -242,8 +250,13 @@ function Base.copy(st::State)
     copy!(zero(st), st)
 end
 
+# The keys of the state are those of the solution followed by those of the vector field, as in
+# both constructors, so `zero` takes them from the type and builds no `Symbol` at runtime.
 function Base.zero(st::State)
-    State(time(st), solution(st); initialize = false)
+    sol = map(_state, solution(st))
+    vec = map(zero, vectorfield(st))
+    fields = NamedTuple{keys(state(st))}((values(sol)..., values(vec)...))
+    State(zero(timevariable(st)), fields, sol, vec)
 end
 
 """

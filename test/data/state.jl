@@ -172,6 +172,66 @@ end
     @test isnan(st)
 end
 
+# Function barriers for the allocation tests below. `DYNAMIC` hides the type of the state, so
+# that `dynamic_settime!` calls `setproperty!` through dynamic dispatch, without a constant key.
+# The times are boxed already, so the call itself boxes nothing.
+const DYNAMIC = Ref{Any}()
+const TIMES = Any[1.5, 2.5, 3.5]
+dynamic_settime!(i) = (DYNAMIC[].t = TIMES[i]; nothing)
+dynamic_setq!(q) = (DYNAMIC[].q = q; nothing)
+
+function length_of_variables(st, ks)
+    n = 0
+    for k in ks
+        n += length(parent(st[k]))
+    end
+    return n
+end
+
+zero_state(st) = zero(st)
+
+function zero_variables(st)
+    (zero(timevariable(st)), map(_state, solution(st)), map(zero, vectorfield(st)))
+end
+
+@testset "$(rpad("State Allocations",80))" begin
+    data = (t = TimeVariable(0.0), q = StateVariable(rand(3)), p = StateVariable(rand(3)),
+        λ = AlgebraicVariable(rand(2)))
+    st = State(0.0, data)
+    q = rand(3)
+
+    DYNAMIC[] = st
+    dynamic_settime!(1)
+    dynamic_setq!(q)
+    @test @allocated(dynamic_settime!(2)) == 0
+    @test @allocated(dynamic_setq!(q)) == 0
+    @test value(st.t) == 2.5
+    @test parent(st.q) == q
+
+    # a `Symbol` known only at runtime: every variable is of one type, so nothing is boxed
+    alg = State(0.0, (λ = AlgebraicVariable(rand(2)), μ = AlgebraicVariable(rand(4))))
+    ks = (:λ, :μ)
+    @test length_of_variables(alg, ks) == 6
+    @test @allocated(length_of_variables(alg, ks)) == 0
+
+    # without a variable `t`, `st.t = x` sets the time of the state
+    DYNAMIC[] = alg
+    dynamic_settime!(1)
+    @test @allocated(dynamic_settime!(3)) == 0
+    @test time(alg) == 3.5
+
+    # `zero` allocates its variables and the `State`, and nothing else
+    zst = zero_state(st)
+    zero_variables(st)
+    @test keys(zst) == keys(st)
+    @test value(zst.t) == 0
+    @test all(k -> all(iszero, parent(zst[k])), keys(zst))
+    @test @allocated(zero_state(st)) - @allocated(zero_variables(st)) ≤ 64
+
+    hst = HistoryState(st)
+    @test keys(zero(hst)) == keys(hst)
+end
+
 @testset "$(rpad("State of an Empty or Scalar State Variable",80))" begin
     # A vector field mirrors the shape of its state variable, so a state variable with a zero
     # extent keeps its field. `all(ismissing, x)` is true of every empty array, and dropping the
