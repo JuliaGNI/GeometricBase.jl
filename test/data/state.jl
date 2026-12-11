@@ -230,6 +230,8 @@ end
 
     hst = HistoryState(st)
     @test keys(zero(hst)) == keys(hst)
+    @inferred zero(st)
+    @inferred zero(hst)
 
     # a solution key equal to a dotted vector-field key merges with it
     mst = State(0.0, (q = StateVariable(rand(3)), q̇ = VectorfieldVariable(rand(3))))
@@ -237,6 +239,15 @@ end
     @test keys(zero(mst)) == keys(mst)
     @test keys(copy(mst)) == keys(mst)
     @test parent(copy(mst).q) == parent(mst.q)
+
+    # a state built with its keys reordered: each key gets the zero of its own variable
+    a = State(0.0, (q = StateVariable(rand(3)),))
+    r = State(timevariable(a), (q̇ = a.q̇, q = a.q), solution(a), vectorfield(a))
+    zr = zero(r)
+    @test zr.q isa typeof(r.q)
+    @test zr.q̇ isa typeof(r.q̇)
+    @test state(zr).q === solution(zr).q
+    @test all(iszero, parent(zr.q))
 end
 
 @testset "$(rpad("State of an Empty or Scalar State Variable",80))" begin

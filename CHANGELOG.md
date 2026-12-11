@@ -23,9 +23,12 @@ makes it worth keeping.
   what remains is the box of the heterogeneous return value, which the caller sees.
   `GeometricSolution` of GeometricSolutions runs both once per stored time step when it builds a
   solution, so building a solution allocates less.
-- **`zero(st::State)` takes its keys from the type** and builds no dotted `Symbol` from strings.
-  It allocates 416 bytes for a `(t, q)` state, where it allocated 1056, and 992 bytes for the
-  IDAE-like state, where it allocated 2304; the rest are the arrays of the new variables.
+- **`zero(st::State)` takes its keys from the type** and builds no dotted `Symbol` from strings,
+  where the keys of the state are those of the solution followed by the dotted keys of the vector
+  field, as `State` and `HistoryState` build them. It allocates 416 bytes for a `(t, q)` state,
+  where it allocated 1056, and 992 bytes for the IDAE-like state, where it allocated 2304; the
+  rest are the arrays of the new variables. A state with another layout, such as one whose solution
+  key equals a dotted vector-field key (K7), goes through the constructor as before.
 - **`setproperty!(st::State, s, x)` returns `x`**, as `setfield!` does. It returned the variable
   that was copied into. The value of the expression `st.q = x` is `x` either way, so only a call
   of `setproperty!` itself sees the difference.
@@ -33,7 +36,8 @@ makes it worth keeping.
 ### Fixed
 
 - **`zero` of a `HistoryState` has the keys of that state.** The key `q̇̄` was spelled `q̄̇`, so
-  `keys(zero(hst)) != keys(hst)`.
+  `keys(zero(hst)) != keys(hst)`. A `HistoryState` of a state with merged keys keeps the wrong key
+  (K7).
 
 ## [0.15.5] — 2026-11-17
 

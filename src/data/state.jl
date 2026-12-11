@@ -250,12 +250,28 @@ function Base.copy(st::State)
     copy!(zero(st), st)
 end
 
-# The keys of the state are those of the solution followed by those of the vector field, so
-# `zero` takes them from the type and builds no `Symbol` at runtime. Where a solution key equals a
-# dotted vector-field key, the constructor merges the two and the state has fewer keys; such a
-# state goes through the constructor.
+# Where the keys of the state are those of the solution followed by the dotted keys of the vector
+# field, as `State` and `HistoryState` build them, `zero` keeps the keys of the state and builds no
+# `Symbol` at runtime. Any other state goes through the constructor: one whose solution key equals
+# a dotted vector-field key, which the constructor merges, or one built with its keys reordered.
+# The check runs once per type, when the method is generated.
+function _solution_then_vectorfield(stkeys::Tuple, solkeys::Tuple, veckeys::Tuple)
+    length(stkeys) == length(solkeys) + length(veckeys) || return false
+    stkeys[begin:length(solkeys)] == solkeys || return false
+    for (i, k) in enumerate(veckeys)
+        s = stkeys[length(solkeys) + i]
+        s === _add_dot(k) || s === _add_bar(_add_dot(_strip_bar(k))) || return false
+    end
+    return true
+end
+
+@generated function _solution_then_vectorfield(st::State)
+    _solution_then_vectorfield(fieldnames(fieldtype(st, :state)),
+        fieldnames(fieldtype(st, :solution)), fieldnames(fieldtype(st, :vectorfield)))
+end
+
 function Base.zero(st::State)
-    length(state(st)) == length(solution(st)) + length(vectorfield(st)) ||
+    _solution_then_vectorfield(st) ||
         return State(time(st), solution(st); initialize = false)
     sol = map(_state, solution(st))
     vec = map(zero, vectorfield(st))
