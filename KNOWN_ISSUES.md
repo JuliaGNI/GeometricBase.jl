@@ -51,3 +51,35 @@ Defects found in review and not yet fixed.
   a message that names no solver and no integrator.
 - **kind:** defect
 - **found:** 2026-10-11
+
+### K7 · `zero` and `copy` of a `HistoryState` of a state with merged keys give wrong keys.
+
+- **location:** `src/data/state.jl` `function Base.zero(st::State)`
+- **evidence:** a solution key equal to a dotted vector-field key merges with it:
+  `mst = State(0.0, (q = StateVariable(rand(3)), q̇ = VectorfieldVariable(rand(3))))` has keys
+  `(:q, :q̇)`. `hm = HistoryState(mst)` has keys `(:q̄, :q̇̄)`. `zero(hm)` takes the constructor
+  path, which dots `:q̄` again, and has keys `(:q̄, :q̇̄, :q̄̇)`; `copy(hm)` then fails its key
+  assertion with an `AssertionError`. No package builds a state with merged keys.
+- **kind:** defect
+- **found:** 2026-12-11
+
+### K9 · `copy` of a `State` built with reordered keys fails.
+
+- **location:** `src/data/state.jl` `function Base.copy(st::State)`
+- **evidence:** `a = State(0.0, (q = StateVariable(rand(3)),))` and
+  `r = State(timevariable(a), (q̇ = a.q̇, q = a.q), solution(a), vectorfield(a))` give
+  `keys(r) == (:q̇, :q)`. `zero(r)` takes the constructor path and has keys `(:q, :q̇)`, so
+  `copy(r)` fails the key assertion of `copy!` with an `AssertionError`. Only the four-argument
+  constructor builds such a state.
+- **kind:** defect
+- **found:** 2026-12-11
+
+### K10 · `zero` and `copy` of a `HistoryState` of a `HistoryState` give wrong keys.
+
+- **location:** `src/data/state.jl` `function _solution_then_vectorfield(stkeys::Tuple`
+- **evidence:** for `hh = HistoryState(HistoryState(st))`, the vector-field key of `q` is
+  `q̇̄̄`, while the layout check expects `_add_bar(_add_dot(_strip_bar(:q̄̄)))`, which is `q̄̇̄`. So
+  `zero(hh)` takes the constructor path, which spells the key `q̄̄̇`, and `copy(hh)` fails its key
+  assertion with an `AssertionError`. No package nests `HistoryState`.
+- **kind:** defect
+- **found:** 2026-12-11

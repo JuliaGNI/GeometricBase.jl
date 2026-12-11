@@ -24,8 +24,11 @@ _add_symbol(s::Symbol, c::Char) = Symbol(normalize("$(s)$(c)"))
 _add_bar(s::Symbol) = _add_symbol(s, Char(0x0304))
 _add_dot(s::Symbol) = _add_symbol(s, Char(0x0307))
 
-# Removes a dot or bar from a symbol.
-_strip_symbol(s::Symbol, c::Char) = Symbol(strip(normalize(String(s); decompose = true), c))
+# Removes the last dot or bar from a symbol.
+function _strip_symbol(s::Symbol, c::Char)
+    d = normalize(String(s); decompose = true)
+    Symbol(endswith(d, c) ? chop(d) : d)
+end
 _strip_bar(s::Symbol) = _strip_symbol(s, Char(0x0304))
 _strip_dot(s::Symbol) = _strip_symbol(s, Char(0x0307))
 
@@ -150,14 +153,15 @@ function Base.getproperty(st::State, s::Symbol)
     end
 end
 
-function Base.setproperty!(st::State, s::Symbol, x)
-    if haskey(getfield(st, :state), s)
-        return copy!(getfield(st, :state)[s], x)
-    elseif s === :t
-        return copy!(getfield(st, :time), x)
-    else
-        return setfield!(st, s, x)
+# One branch per state key, so that a `Symbol` known only at runtime selects its variable without
+# a dynamic `getfield`, which boxes the variable.
+@generated function Base.setproperty!(st::State, s::Symbol, x)
+    ex = :(s === :t ? copy!(getfield(st, :time), x) : setfield!(st, s, x))
+    for k in reverse(fieldnames(fieldtype(st, :state)))
+        ex = :(s === $(QuoteNode(k)) ?
+               copy!(getfield(getfield(st, :state), $(QuoteNode(k))), x) : $ex)
     end
+    return :($ex; return x)
 end
 
 timevariable(st::State) = st.time
@@ -173,7 +177,14 @@ variables(st::State) = values(state(st))
 Passes `getindex` on to the state in `State`.
 """
 Base.getindex(st::State, ::Val{s}) where {s} = getindex(state(st), s)
-Base.getindex(st::State, s::Symbol) = getindex(st, Val(s))
+# One branch per key, as in `setproperty!`.
+@generated function Base.getindex(st::State, s::Symbol)
+    ex = :(getindex(state(st), s))
+    for k in reverse(fieldnames(fieldtype(st, :state)))
+        ex = :(s === $(QuoteNode(k)) ? getindex(st, $(Val(k))) : $ex)
+    end
+    return ex
+end
 @generated function Base.getindex(st::State, i::Int)
     ks = fieldnames(fieldtype(st, :state))
     ex = :(throw(BoundsError(st, i)))
@@ -242,8 +253,33 @@ function Base.copy(st::State)
     copy!(zero(st), st)
 end
 
+# Where the keys of the state are those of the solution followed by the dotted keys of the vector
+# field, as `State` and `HistoryState` build them, `zero` keeps the keys of the state and builds no
+# `Symbol` at runtime. Any other state goes through the constructor: one whose solution key equals
+# a dotted vector-field key, which the constructor merges, or one built with its keys reordered.
+# The check runs once per type, when the method is generated.
+function _solution_then_vectorfield(stkeys::Tuple, solkeys::Tuple, veckeys::Tuple)
+    length(stkeys) == length(solkeys) + length(veckeys) || return false
+    stkeys[begin:length(solkeys)] == solkeys || return false
+    for (i, k) in enumerate(veckeys)
+        s = stkeys[length(solkeys) + i]
+        s === _add_dot(k) || s === _add_bar(_add_dot(_strip_bar(k))) || return false
+    end
+    return true
+end
+
+@generated function _solution_then_vectorfield(st::State)
+    _solution_then_vectorfield(fieldnames(fieldtype(st, :state)),
+        fieldnames(fieldtype(st, :solution)), fieldnames(fieldtype(st, :vectorfield)))
+end
+
 function Base.zero(st::State)
-    State(time(st), solution(st); initialize = false)
+    _solution_then_vectorfield(st) ||
+        return State(time(st), solution(st); initialize = false)
+    sol = map(_state, solution(st))
+    vec = map(zero, vectorfield(st))
+    fields = NamedTuple{keys(state(st))}((values(sol)..., values(vec)...))
+    State(zero(timevariable(st)), fields, sol, vec)
 end
 
 """
