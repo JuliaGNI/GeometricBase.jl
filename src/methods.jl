@@ -6,8 +6,8 @@ public evaluate, evaluate!, solutionstep!, update!,
        eachsample, eachtimestep, timespan, timestep, timesteps,
        initialstate, initialtime, finaltime,
        equation, equations, functions, solutions, invariants, parameters, periodicity,
-       initialguess, noise, order, degree, coefficients, tableau, basis, nodes, weights,
-       name, description, reference, variables, h5save, h5load,
+       initialguess, noise, order, degree, coefficients, tableau, basis, nbasis, nodes,
+       weights, name, description, reference, variables, h5save, h5load,
        interface_violations
 
 function datatype end
@@ -82,6 +82,14 @@ function coefficients end
 function tableau end
 
 function basis end
+
+"""
+    nbasis(b)
+
+The number of basis functions of the basis `b`.
+"""
+function nbasis end
+
 function nodes end
 function weights end
 
