@@ -12,6 +12,16 @@ here: the record of that history is `git log` and the tags. It is named as a gap
 reconstructed, because a changelog assembled after the fact loses exactly the reasoning that
 makes it worth keeping.
 
+## [Unreleased] — targeting 0.15.7
+
+### Added
+
+- **`nbasis(b)`, the number of basis functions of a basis, is a generic function here**, declared
+  `public` and not exported, beside `basis`, `degree`, `nnodes` and `nodes`. It has no methods of
+  its own. CompactBasisFunctions and SimpleSplines each define their own `nbasis` today; extending
+  this one gives a package that loads both a single function instead of two exported names that
+  clash.
+
 ## [0.15.6] — 2026-12-11
 
 ### Changed
