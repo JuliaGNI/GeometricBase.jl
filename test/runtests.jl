@@ -4,7 +4,6 @@ const GROUPS = isempty(ARGS) ? ["core", "slow"] : ARGS
 
 if "core" in GROUPS
     @safetestset "Aqua" include("quality/aqua.jl")
-    @safetestset "ExplicitImports" include("quality/explicit_imports.jl")
     @safetestset "Interface Tests" include("integration/interface.jl")
     @safetestset "Abstract Problem" include("abstract_problem.jl")
     @safetestset "Abstract Solution" include("abstract_solution.jl")
@@ -19,4 +18,6 @@ if "core" in GROUPS
     @safetestset "HDF5 Extension" include("integration/hdf5_ext.jl")
     @safetestset "Types" include("types.jl")
     @safetestset "Utils" include("Utils.jl")
+    # Runs after "HDF5 Extension", which asserts that HDF5 has not yet loaded `GeometricBaseHDF5Ext`.
+    @safetestset "ExplicitImports" include("quality/explicit_imports.jl")
 end

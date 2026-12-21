@@ -4,7 +4,7 @@ import GeometricBase
 import GeometricBase: h5save, h5load
 
 # The file-path methods of `h5save` and `h5load` are in the package extension on HDF5, so the two
-# functions have no methods until HDF5 is loaded. No other test file loads HDF5.
+# functions have no methods until HDF5 is loaded. No earlier test file loads HDF5.
 
 @test Base.get_extension(GeometricBase, :GeometricBaseHDF5Ext) === nothing
 @test isempty(methods(h5save))

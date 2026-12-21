@@ -12,6 +12,14 @@ here: the record of that history is `git log` and the tags. It is named as a gap
 reconstructed, because a changelog assembled after the fact loses exactly the reasoning that
 makes it worth keeping.
 
+## [Unreleased]
+
+### Changed
+
+- `test/quality/explicit_imports.jl` now enables `no_implicit_imports`, checks
+  `all_explicit_imports_are_public` and `all_qualified_accesses_are_public` with ignore lists for
+  `Base.Callable` and `Base.broadcasted`, and checks `GeometricBaseHDF5Ext`.
+
 ## [0.15.7] — 2026-12-17
 
 ### Added

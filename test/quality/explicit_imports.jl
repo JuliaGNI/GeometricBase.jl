@@ -1,16 +1,22 @@
 using ExplicitImports
 using GeometricBase
+using HDF5
 using Test
 
-# Fails on a stale explicit import, on an explicit import or a qualified access through a module
-# other than the owner of the name, and on a qualified access to a name of `GeometricBase` itself.
+# Non-public names imported explicitly, by owner:
+# - `Callable`: `Base` (`src/types.jl`)
+const NON_PUBLIC_IMPORTS = (:Callable,)
+
+# Non-public names accessed via qualified syntax, by owner:
+# - `broadcasted`: `Base` (`src/data/state_variables.jl`)
+const NON_PUBLIC_QUALIFIED = (:broadcasted,)
+
 test_explicit_imports(
     GeometricBase;
-    # `false` so that the guard has one form in every package of the stack;
-    # GeometricBase itself passes this check
-    no_implicit_imports = false,
-    # `src/types.jl` imports `Base.Callable`, which `Base` does not mark `public`
-    all_explicit_imports_are_public = false,
-    # `src/data/state_variables.jl` extends `Base.broadcasted`, which `Base` does not mark `public`
-    all_qualified_accesses_are_public = false
+    all_explicit_imports_are_public = (; ignore = NON_PUBLIC_IMPORTS),
+    all_qualified_accesses_are_public = (; ignore = NON_PUBLIC_QUALIFIED)
 )
+
+ext = Base.get_extension(GeometricBase, :GeometricBaseHDF5Ext)
+@test ext isa Module
+test_explicit_imports(ext)
