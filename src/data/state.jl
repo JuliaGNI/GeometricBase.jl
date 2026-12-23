@@ -68,6 +68,16 @@ struct State{
     end
 end
 
+# The keys of a `State` follow from the type of its initial conditions. Both functions compute them
+# when the method is generated, so that the type of the `State` is inferred.
+@generated function _drop_missing(nt::NamedTuple)
+    ks = filter(k -> fieldtype(nt, k) !== Missing, fieldnames(nt))
+    return :(NamedTuple{$ks}(nt))
+end
+@generated function _dot_keys(nt::NamedTuple)
+    return :(NamedTuple{$(map(_add_dot, fieldnames(nt)))}(values(nt)))
+end
+
 function State(initialtime::Real, ics::NamedTuple; initialize = true)
     # create time variable
     time = TimeVariable(zero(initialtime))
@@ -83,12 +93,10 @@ function State(initialtime::Real, ics::NamedTuple; initialize = true)
     # algebraic or vector-field variable and nowhere else. A vector field mirrors the shape of its
     # state variable, so an empty state variable keeps its field: `all(ismissing, x)` is true of
     # every empty array, which would drop the vector field of a `6 × 0` state.
-    _novectorfield(x) = ismissing(x)
-    vectorfield_filtered = NamedTuple{filter(k -> !_novectorfield(vectorfield[k]), keys(vectorfield))}(vectorfield)
+    vectorfield_filtered = _drop_missing(vectorfield)
 
     # create vector field symbols with dotted solution symbols
-    vectorfield_keys = map(k -> _add_dot(k), keys(vectorfield_filtered))
-    vectorfield_dots = NamedTuple{vectorfield_keys}(values(vectorfield_filtered))
+    vectorfield_dots = _dot_keys(vectorfield_filtered)
 
     # create state by merging solution fields with filtered vector fields
     state_fields = merge(solution, vectorfield_dots)

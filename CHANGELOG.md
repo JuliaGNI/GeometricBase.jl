@@ -16,6 +16,14 @@ makes it worth keeping.
 
 ### Changed
 
+- **The type of `State(t, ics)` and `State(st)` is inferred.** The constructor computed the dotted
+  keys of the vector fields, and dropped the variables without a vector field, at runtime, so its
+  return type had unknown keys and every caller that keeps the state in a local variable dispatched
+  dynamically on it. Both steps now follow from the type of `ics`, when the method is generated.
+  The states, their keys and their types are unchanged. With it, `initialstate(problem)` of
+  GeometricEquations is inferred. For a state of one `StateVariable` with 4 components, a
+  construction goes from 22 to 8 allocations and from 1008 to 352 bytes (Julia 1.13.5, against
+  `8b7326d`).
 - **Test allocation checks take the minimum of five warm readings through `min_allocated`.**
   `test/helpers/allocations.jl` defines `min_allocated([n = 5,] f, args...; kw...)`, and
   `test/data/state.jl` routes all five allocation assertions through it (removing all bare

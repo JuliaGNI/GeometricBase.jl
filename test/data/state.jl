@@ -257,6 +257,26 @@ end
     @test all(iszero, parent(zr.q))
 end
 
+@testset "$(rpad("State Constructor Inference",80))" begin
+    q = StateVariable(rand(3))
+    λ = AlgebraicVariable(rand(2))
+    # with and without variables that have no vector field, only such variables, an extra bar, and
+    # a key equal to the dotted key of another variable
+    for (ics, ks) in (
+        ((q = q,), (:q, :q̇)),
+        ((t = TimeVariable(1.0), q = q, λ = λ, p = q), (:t, :q, :λ, :p, :q̇, :ṗ)),
+        ((λ = λ,), (:λ,)),
+        ((q̄ = q,), (:q̄, _add_dot(:q̄))),
+        ((q = q, q̇ = VectorfieldVariable(rand(3))), (:q, :q̇)))
+        st = @inferred State(0.5, ics)
+        @test keys(st) == ks
+        @test time(st) == 0.5
+        @test all(k -> parent(st[k]) == parent(ics[k]), keys(ics))
+        @inferred State(TimeVariable(0.5), ics)
+        @inferred State(st)
+    end
+end
+
 @testset "$(rpad("State of an Empty or Scalar State Variable",80))" begin
     # A vector field mirrors the shape of its state variable, so a state variable with a zero
     # extent keeps its field. `all(ismissing, x)` is true of every empty array, and dropping the
