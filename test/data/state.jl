@@ -260,9 +260,10 @@ end
 @testset "$(rpad("State Constructor Inference",80))" begin
     q = StateVariable(rand(3))
     λ = AlgebraicVariable(rand(2))
-    # with and without variables that have no vector field, only such variables, an extra bar, and
-    # a key equal to the dotted key of another variable
+    # empty, with and without variables that have no vector field, only such variables, an extra
+    # bar, and a key equal to the dotted key of another variable
     for (ics, ks) in (
+        (NamedTuple(), ()),
         ((q = q,), (:q, :q̇)),
         ((t = TimeVariable(1.0), q = q, λ = λ, p = q), (:t, :q, :λ, :p, :q̇, :ṗ)),
         ((λ = λ,), (:λ,)),
@@ -275,7 +276,13 @@ end
         @inferred State(TimeVariable(0.5), ics)
         @inferred State(st)
 
+        st0 = @inferred State(0.5, ics; initialize = false)
+        @test keys(st0) == ks
+        @test time(st0) == 0.0
+        @test all(k -> all(iszero, parent(st0[k])), ks)
+
         hst = @inferred HistoryState(st)
+        @test min_allocated(HistoryState, st) == 0
         @test keys(hst) == map(_add_bar, ks)
         @test keys(solution(hst)) == map(_add_bar, keys(solution(st)))
         @test keys(vectorfield(hst)) == map(_add_bar, keys(vectorfield(st)))

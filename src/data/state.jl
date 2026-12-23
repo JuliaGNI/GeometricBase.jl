@@ -70,7 +70,8 @@ end
 
 # The keys of a `State` follow from the type of its initial conditions, and those of a `HistoryState`
 # from the type of its `State`. These functions compute them when the method is generated, so that
-# the type of the state is inferred.
+# the type of the state is inferred. `_drop_missing` relies on concrete field types, as `map`
+# produces.
 @generated function _drop_missing(nt::NamedTuple)
     ks = filter(k -> fieldtype(nt, k) !== Missing, fieldnames(nt))
     return :(NamedTuple{$ks}(nt))
