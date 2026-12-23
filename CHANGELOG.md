@@ -16,6 +16,11 @@ makes it worth keeping.
 
 ### Changed
 
+- **Test allocation checks take the minimum of five warm readings through `min_allocated`.**
+  `test/helpers/allocations.jl` defines `min_allocated([n = 5,] f, args...; kw...)`, and
+  `test/data/state.jl` routes all five allocation assertions through it (removing all bare
+  `@allocated` calls inside `@test`) with a positive control and unit tests for the helper. Tests
+  only: no source file changes.
 - `test/quality/explicit_imports.jl` now enables `no_implicit_imports`, checks
   `all_explicit_imports_are_public` and `all_qualified_accesses_are_public` with ignore lists for
   `Base.Callable` and `Base.broadcasted`, and checks `GeometricBaseHDF5Ext`.

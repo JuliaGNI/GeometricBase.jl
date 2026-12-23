@@ -8,6 +8,8 @@ using GeometricBase: _state, _vectorfield
 
 using Random
 
+include("../helpers/allocations.jl")
+
 Random.seed!(1234)
 
 @testset "$(rpad("State Helper Functions",80))" begin
@@ -203,10 +205,9 @@ end
     q = rand(3)
 
     DYNAMIC[] = st
-    dynamic_settime!(1)
-    dynamic_setq!(q)
-    @test @allocated(dynamic_settime!(2)) == 0
-    @test @allocated(dynamic_setq!(q)) == 0
+    @test min_allocated(collect, q) > 0
+    @test min_allocated(dynamic_settime!, 2) == 0
+    @test min_allocated(dynamic_setq!, q) == 0
     @test value(st.t) == 2.5
     @test parent(st.q) == q
 
@@ -214,21 +215,19 @@ end
     alg = State(0.0, (λ = AlgebraicVariable(rand(2)), μ = AlgebraicVariable(rand(4))))
     ks = (:λ, :μ)
     @test length_of_variables(alg, ks) == 6
-    @test @allocated(length_of_variables(alg, ks)) == 0
+    @test min_allocated(length_of_variables, alg, ks) == 0
 
     # without a variable `t`, `st.t = x` sets the time of the state
     DYNAMIC[] = alg
-    dynamic_settime!(1)
-    @test @allocated(dynamic_settime!(3)) == 0
+    @test min_allocated(dynamic_settime!, 3) == 0
     @test time(alg) == 3.5
 
     # `zero` allocates its variables and the `State`, and nothing else
     zst = zero_state(st)
-    zero_variables(st)
     @test keys(zst) == keys(st)
     @test value(zst.t) == 0
     @test all(k -> all(iszero, parent(zst[k])), keys(zst))
-    @test @allocated(zero_state(st)) - @allocated(zero_variables(st)) ≤ 64
+    @test min_allocated(zero_state, st) - min_allocated(zero_variables, st) ≤ 64
 
     hst = HistoryState(st)
     @test keys(zero(hst)) == keys(hst)
@@ -274,4 +273,43 @@ end
     @test :q̇ ∈ keys(st)
     @test :q ∈ keys(vectorfield(st))
     @test length(vectorfield(st)) == 1
+end
+
+@testset "min_allocated" begin
+    mutable struct _AllocProbe
+        calls::Int
+        spike_calls::Tuple{Vararg{Int}}
+    end
+    function (p::_AllocProbe)(sink; extra::Bool = false)
+        p.calls += 1
+        if p.calls in p.spike_calls || extra
+            sink[] += length(Vector{Float64}(undef, 16))
+        else
+            sink[] += 1
+        end
+        return nothing
+    end
+
+    sink = Ref(0)
+    @test min_allocated(collect, 1:16) > 0
+    @test min_allocated(3, collect, 1:16) > 0
+
+    rejected = _AllocProbe(0, (1,))
+    @test_throws r"^ArgumentError: min_allocated requires n >= 1" min_allocated(
+        0, rejected, sink)
+    @test_throws r"^ArgumentError: min_allocated requires n >= 1" min_allocated(
+        -1, rejected, sink)
+    @test rejected.calls == 0
+
+    warmup = _AllocProbe(0, (1,))
+    @test min_allocated(1, warmup, sink) == 0
+    @test warmup.calls == 2
+
+    spiked = _AllocProbe(0, (1, 2, 6))
+    @test min_allocated(spiked, sink) == 0
+    @test spiked.calls == 6
+
+    kwprobe = _AllocProbe(0, ())
+    @test min_allocated(3, kwprobe, sink; extra = true) > 0
+    @test kwprobe.calls == 4
 end
