@@ -34,7 +34,8 @@ makes it worth keeping.
   only: no source file changes.
 - `test/quality/explicit_imports.jl` now enables `no_implicit_imports`, checks
   `all_explicit_imports_are_public` and `all_qualified_accesses_are_public` with ignore lists for
-  `Base.Callable` and `Base.broadcasted`, and checks `GeometricBaseHDF5Ext`.
+  `Base.Callable`, `Unicode.normalize` (not public on Julia 1.12) and `Base.broadcasted`, and checks
+  `GeometricBaseHDF5Ext`.
 
 ## [0.15.7] — 2026-12-17
 
