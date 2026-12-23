@@ -229,6 +229,13 @@ end
     @test all(k -> all(iszero, parent(zst[k])), keys(zst))
     @test min_allocated(zero_state, st) - min_allocated(zero_variables, st) ≤ 64
 
+    # the initial conditions, of several types, are copied without boxing one of them
+    @test min_allocated(copy!, st, data) == 0
+    @test min_allocated(copy!, st, (λ = data.λ,)) == 0
+    copy!(st, (λ = AlgebraicVariable([1.0, 2.0]), q = StateVariable([3.0, 4.0, 5.0])))
+    @test (parent(st.λ), parent(st.q)) == ([1.0, 2.0], [3.0, 4.0, 5.0])
+    @test_throws r"^AssertionError: keys\(sol\) ⊆ keys\(st\)" copy!(st, (x = data.q,))
+
     hst = HistoryState(st)
     @test keys(zero(hst)) == keys(hst)
     @inferred zero(st)
@@ -255,6 +262,40 @@ end
     @test zr.q̇ isa typeof(r.q̇)
     @test state(zr).q === solution(zr).q
     @test all(iszero, parent(zr.q))
+end
+
+@testset "$(rpad("State Constructor Inference",80))" begin
+    q = StateVariable(rand(3))
+    λ = AlgebraicVariable(rand(2))
+    # empty, with and without variables that have no vector field, only such variables, an extra
+    # bar, and a key equal to the dotted key of another variable
+    for (ics, ks) in (
+        (NamedTuple(), ()),
+        ((q = q,), (:q, :q̇)),
+        ((t = TimeVariable(1.0), q = q, λ = λ, p = q), (:t, :q, :λ, :p, :q̇, :ṗ)),
+        ((λ = λ,), (:λ,)),
+        ((q̄ = q,), (:q̄, _add_dot(:q̄))),
+        ((q = q, q̇ = VectorfieldVariable(rand(3))), (:q, :q̇)))
+        st = @inferred State(0.5, ics)
+        @test keys(st) == ks
+        @test time(st) == 0.5
+        @test all(k -> parent(st[k]) == parent(ics[k]), keys(ics))
+        @inferred State(TimeVariable(0.5), ics)
+        @inferred State(st)
+
+        st0 = @inferred State(0.5, ics; initialize = false)
+        @test keys(st0) == ks
+        @test time(st0) == 0.0
+        @test all(k -> all(iszero, parent(st0[k])), ks)
+
+        hst = @inferred HistoryState(st)
+        @test min_allocated(HistoryState, st) == 0
+        @test keys(hst) == map(_add_bar, ks)
+        @test keys(solution(hst)) == map(_add_bar, keys(solution(st)))
+        @test keys(vectorfield(hst)) == map(_add_bar, keys(vectorfield(st)))
+        @test all(k -> hst[_add_bar(k)] === st[k], ks)
+        @test timevariable(hst) === timevariable(st)
+    end
 end
 
 @testset "$(rpad("State of an Empty or Scalar State Variable",80))" begin

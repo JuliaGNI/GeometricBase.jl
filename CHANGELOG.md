@@ -16,6 +16,20 @@ makes it worth keeping.
 
 ### Changed
 
+- **The type of `State(t, ics)` and `State(st)` is inferred.** The constructor computed the dotted
+  keys of the vector fields, and dropped the variables without a vector field, at runtime, so its
+  return type had unknown keys and every caller that keeps the state in a local variable dispatched
+  dynamically on it. Both steps now follow from the type of `ics`, when the method is generated.
+  The states, their keys and their types are unchanged. With it, `initialstate(problem)` of
+  GeometricEquations is inferred. For a state of one `StateVariable` with 4 components, a
+  construction goes from 22 to 8 allocations and from 1008 to 352 bytes (Julia 1.13.5, against
+  `8b7326d`).
+- **The type of `HistoryState(st)` is inferred, and the call allocates nothing.** It computed the
+  barred keys at runtime in the same way; for a state of one `StateVariable` it made 28 allocations,
+  1120 bytes. The keys, the types and the shared variables of a history state are unchanged.
+- **`copy!(st::State, sol::NamedTuple)` allocates nothing.** It looked up each variable by a key
+  known only at runtime, which boxed the variables of a state with several types: 1504 bytes for a
+  state of `t`, `q`, `p` and `λ`. `State(t, ics)` copies its initial conditions this way.
 - **Test allocation checks take the minimum of five warm readings through `min_allocated`.**
   `test/helpers/allocations.jl` defines `min_allocated([n = 5,] f, args...; kw...)`, and
   `test/data/state.jl` routes all five allocation assertions through it (removing all bare
@@ -23,7 +37,8 @@ makes it worth keeping.
   only: no source file changes.
 - `test/quality/explicit_imports.jl` now enables `no_implicit_imports`, checks
   `all_explicit_imports_are_public` and `all_qualified_accesses_are_public` with ignore lists for
-  `Base.Callable` and `Base.broadcasted`, and checks `GeometricBaseHDF5Ext`.
+  `Base.Callable`, `Unicode.normalize` (not public on Julia 1.12) and `Base.broadcasted`, and checks
+  `GeometricBaseHDF5Ext`.
 
 ## [0.15.7] — 2026-12-17
 

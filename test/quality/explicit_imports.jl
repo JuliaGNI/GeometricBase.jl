@@ -5,7 +5,8 @@ using Test
 
 # Non-public names imported explicitly, by owner:
 # - `Callable`: `Base` (`src/types.jl`)
-const NON_PUBLIC_IMPORTS = (:Callable,)
+# - `normalize`: `Unicode` (`src/data/state.jl`), public from Julia 1.13 on
+const NON_PUBLIC_IMPORTS = (:Callable, :normalize)
 
 # Non-public names accessed via qualified syntax, by owner:
 # - `broadcasted`: `Base` (`src/data/state_variables.jl`)
