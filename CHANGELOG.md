@@ -24,6 +24,9 @@ makes it worth keeping.
   GeometricEquations is inferred. For a state of one `StateVariable` with 4 components, a
   construction goes from 22 to 8 allocations and from 1008 to 352 bytes (Julia 1.13.5, against
   `8b7326d`).
+- **The type of `HistoryState(st)` is inferred, and the call allocates nothing.** It computed the
+  barred keys at runtime in the same way; for a state of one `StateVariable` it made 28 allocations,
+  1120 bytes. The keys, the types and the shared variables of a history state are unchanged.
 - **Test allocation checks take the minimum of five warm readings through `min_allocated`.**
   `test/helpers/allocations.jl` defines `min_allocated([n = 5,] f, args...; kw...)`, and
   `test/data/state.jl` routes all five allocation assertions through it (removing all bare

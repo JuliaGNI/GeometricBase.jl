@@ -274,6 +274,13 @@ end
         @test all(k -> parent(st[k]) == parent(ics[k]), keys(ics))
         @inferred State(TimeVariable(0.5), ics)
         @inferred State(st)
+
+        hst = @inferred HistoryState(st)
+        @test keys(hst) == map(_add_bar, ks)
+        @test keys(solution(hst)) == map(_add_bar, keys(solution(st)))
+        @test keys(vectorfield(hst)) == map(_add_bar, keys(vectorfield(st)))
+        @test all(k -> hst[_add_bar(k)] === st[k], ks)
+        @test timevariable(hst) === timevariable(st)
     end
 end
 

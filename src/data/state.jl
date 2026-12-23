@@ -68,14 +68,18 @@ struct State{
     end
 end
 
-# The keys of a `State` follow from the type of its initial conditions. Both functions compute them
-# when the method is generated, so that the type of the `State` is inferred.
+# The keys of a `State` follow from the type of its initial conditions, and those of a `HistoryState`
+# from the type of its `State`. These functions compute them when the method is generated, so that
+# the type of the state is inferred.
 @generated function _drop_missing(nt::NamedTuple)
     ks = filter(k -> fieldtype(nt, k) !== Missing, fieldnames(nt))
     return :(NamedTuple{$ks}(nt))
 end
 @generated function _dot_keys(nt::NamedTuple)
     return :(NamedTuple{$(map(_add_dot, fieldnames(nt)))}(values(nt)))
+end
+@generated function _bar_keys(nt::NamedTuple)
+    return :(NamedTuple{$(map(_add_bar, fieldnames(nt)))}(values(nt)))
 end
 
 function State(initialtime::Real, ics::NamedTuple; initialize = true)
@@ -296,15 +300,5 @@ end
 Constructs a state whose symbols are decorated by a bar to indicate a previous value of the state.
 """
 function HistoryState(st::State)
-    # convert state
-    history_state = NamedTuple{_add_bar.(keys(state(st)))}(values(state(st)))
-
-    # convert solution
-    history_solution = NamedTuple{_add_bar.(keys(solution(st)))}(values(solution(st)))
-
-    # convert vectorfield
-    history_vectorfield = NamedTuple{_add_bar.(keys(vectorfield(st)))}(values(vectorfield(st)))
-
-    # create history state
-    State(timevariable(st), history_state, history_solution, history_vectorfield)
+    State(timevariable(st), _bar_keys(state(st)), _bar_keys(solution(st)), _bar_keys(vectorfield(st)))
 end
