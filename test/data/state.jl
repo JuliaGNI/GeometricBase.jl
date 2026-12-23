@@ -229,6 +229,13 @@ end
     @test all(k -> all(iszero, parent(zst[k])), keys(zst))
     @test min_allocated(zero_state, st) - min_allocated(zero_variables, st) ≤ 64
 
+    # the initial conditions, of several types, are copied without boxing one of them
+    @test min_allocated(copy!, st, data) == 0
+    @test min_allocated(copy!, st, (λ = data.λ,)) == 0
+    copy!(st, (λ = AlgebraicVariable([1.0, 2.0]), q = StateVariable([3.0, 4.0, 5.0])))
+    @test (parent(st.λ), parent(st.q)) == ([1.0, 2.0], [3.0, 4.0, 5.0])
+    @test_throws r"^AssertionError: keys\(sol\) ⊆ keys\(st\)" copy!(st, (x = data.q,))
+
     hst = HistoryState(st)
     @test keys(zero(hst)) == keys(hst)
     @inferred zero(st)

@@ -27,6 +27,9 @@ makes it worth keeping.
 - **The type of `HistoryState(st)` is inferred, and the call allocates nothing.** It computed the
   barred keys at runtime in the same way; for a state of one `StateVariable` it made 28 allocations,
   1120 bytes. The keys, the types and the shared variables of a history state are unchanged.
+- **`copy!(st::State, sol::NamedTuple)` allocates nothing.** It looked up each variable by a key
+  known only at runtime, which boxed the variables of a state with several types: 1504 bytes for a
+  state of `t`, `q`, `p` and `λ`. `State(t, ics)` copies its initial conditions this way.
 - **Test allocation checks take the minimum of five warm readings through `min_allocated`.**
   `test/helpers/allocations.jl` defines `min_allocated([n = 5,] f, args...; kw...)`, and
   `test/data/state.jl` routes all five allocation assertions through it (removing all bare

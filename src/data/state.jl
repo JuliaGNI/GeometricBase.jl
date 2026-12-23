@@ -234,7 +234,7 @@ function copy!(st::State, sol::NamedTuple)
     # println("  keys(sol) = ", keys(sol))
     # println("  keys(st)  = ", keys(st))
     @assert keys(sol) ⊆ keys(st)
-    map(k -> copy!(state(st)[k], sol[k]), keys(sol))
+    map(copy!, values(NamedTuple{keys(sol)}(state(st))), values(sol))
     return st
 end
 
