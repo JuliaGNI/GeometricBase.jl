@@ -12,7 +12,7 @@ here: the record of that history is `git log` and the tags. It is named as a gap
 reconstructed, because a changelog assembled after the fact loses exactly the reasoning that
 makes it worth keeping.
 
-## [Unreleased]
+## [0.15.8] — 2026-12-24
 
 ### Changed
 
@@ -32,7 +32,7 @@ makes it worth keeping.
   state of `t`, `q`, `p` and `λ`. `State(t, ics)` copies its initial conditions this way.
 - **Test allocation checks take the minimum of five warm readings through `min_allocated`.**
   `test/helpers/allocations.jl` defines `min_allocated([n = 5,] f, args...; kw...)`, and
-  `test/data/state.jl` routes all five allocation assertions through it (removing all bare
+  `test/data/state.jl` routes every allocation assertion through it (removing all bare
   `@allocated` calls inside `@test`) with a positive control and unit tests for the helper. Tests
   only: no source file changes.
 - `test/quality/explicit_imports.jl` now enables `no_implicit_imports`, checks
