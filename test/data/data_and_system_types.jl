@@ -56,7 +56,7 @@ import GeometricBase: AbstractSystem, AbstractDataType, GeometricData
     @test d.q === nt.q
     @test d.p === nt.p
     @test d.data === nt
-    @test_throws r"^FieldError: type (?:GeometricBase\.)?GeometricData has no field `?missing_key`?" d.missing_key
+    @test_throws FieldError(typeof(d), :missing_key) d.missing_key
 
     # A key in `data` named `:data` shadows the struct field.
     nt_shadow = (data = [5.0, 6.0],)
