@@ -1,6 +1,7 @@
 
 function L2norm(x, y)
     @assert axes(x) == axes(y)
+    isempty(x) && return zero(promote_type(eltype(x), eltype(y)))
     mapfoldl(z -> (z[1] - z[2])^2, +, zip(x, y))
 end
 
