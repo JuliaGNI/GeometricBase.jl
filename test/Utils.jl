@@ -38,6 +38,23 @@ end
     @test L2norm(x, y) == 25.0
     @test l2norm(x, y) == 5.0
 
+    @test L2norm(Float32[]) === 0.0f0
+    @test l2norm(Float32[]) === 0.0f0
+    @test L2norm(Float64[], Float64[]) === 0.0
+    @test l2norm(Float64[], Float64[]) === 0.0
+    @test L2norm(Float32[], Float32[]) === 0.0f0
+    @test l2norm(Float32[], Float32[]) === 0.0f0
+    @test L2norm(Float32[], Float64[]) === 0.0
+    @test l2norm(Float32[], Float64[]) === 0.0
+    @test L2norm(Float64[], Float32[]) === 0.0
+    @test l2norm(Float64[], Float32[]) === 0.0
+    @test L2norm(Matrix{Float64}(undef, 0, 3), Matrix{Float64}(undef, 0, 3)) === 0.0
+    @test l2norm(Matrix{Float64}(undef, 0, 3), Matrix{Float64}(undef, 0, 3)) === 0.0
+    @test_throws r"^AssertionError: axes\(x\) == axes\(y\)" L2norm(
+        Matrix{Float64}(undef, 0, 2), Matrix{Float64}(undef, 0, 3))
+    @test_throws r"^AssertionError: axes\(x\) == axes\(y\)" l2norm(
+        Matrix{Float64}(undef, 0, 2), Matrix{Float64}(undef, 0, 3))
+
     # any array, not just a vector: the sum of squares does not depend on the arrangement, and a
     # caller holding a matrix should not have to `vec` it — that allocates a reshape wrapper per call
     A = [3.0 0.0; 0.0 4.0]

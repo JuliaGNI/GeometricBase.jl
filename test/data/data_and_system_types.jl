@@ -1,7 +1,7 @@
 using GeometricBase
 using Test
 
-import GeometricBase: AbstractSystem, AbstractDataType
+import GeometricBase: AbstractSystem, AbstractDataType, GeometricData
 
 @test typeof(LagrangianSystem()) <: AbstractSystem
 @test typeof(LagrangianSystem()) <: DynamicalSystem
@@ -42,3 +42,27 @@ import GeometricBase: AbstractSystem, AbstractDataType
 @test state_symbols(StateData(), PoissonSystem()) == (:z,)
 @test state_symbols(VectorFieldData(), PoissonSystem()) == (:ż,)
 @test state_symbols(TangentVectorData(), PoissonSystem()) == (:z, :ż)
+
+@testset "$(rpad("GeometricData",80))" begin
+    nt = (q = [1.0, 2.0], p = [3.0, 4.0])
+    d = GeometricData{StateData, CanonicalHamiltonianSystem, typeof(nt)}(nt)
+
+    @test d isa GeometricData{StateData, CanonicalHamiltonianSystem, typeof(nt)}
+    @test hasproperty(d, :q)
+    @test hasproperty(d, :p)
+    @test hasproperty(d, :data)
+    @test !hasproperty(d, :missing_key)
+
+    @test d.q === nt.q
+    @test d.p === nt.p
+    @test d.data === nt
+    @test_throws r"^FieldError: type GeometricData has no field `?missing_key`?" d.missing_key
+
+    # A key in `data` named `:data` shadows the struct field.
+    nt_shadow = (data = [5.0, 6.0],)
+    d_shadow = GeometricData{StateData, RegularLagrangianSystem, typeof(nt_shadow)}(
+        nt_shadow)
+    @test hasproperty(d_shadow, :data)
+    @test d_shadow.data === nt_shadow.data
+    @test getfield(d_shadow, :data) === nt_shadow
+end
