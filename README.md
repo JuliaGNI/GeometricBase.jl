@@ -23,7 +23,7 @@ Pkg.add("GeometricBase")
 ```
 
 To enable file-path dispatch for `GeometricBase.h5save` and `GeometricBase.h5load`, install and
-load `HDF5` (`>= 0.17`), which activates the `GeometricBaseHDF5Ext` package extension.
+load `HDF5` (`0.17`), which activates the `GeometricBaseHDF5Ext` package extension.
 
 ## Core Abstractions and Utilities
 
@@ -41,7 +41,7 @@ their predicates and core entry points:
 - `AbstractStochasticProcess`
 
 `GeometricBase.interface_violations(method; include_missing = false)` checks whether an
-`AbstractMethod` subtype satisfies its ten-property contract (`isexplicit`, `isimplicit`,
+`AbstractMethod` instance satisfies its ten-property contract (`isexplicit`, `isimplicit`,
 `issymmetric`, `issymplectic`, `isenergypreserving`, `isstifflyaccurate`, `order`, `name`,
 `description`, and `reference`), returning a `Vector` of `(; f, kind, detail)` named tuples for
 `:shadowed`, `:throws`, `:type`, and (when requested) `:missing` violations.
