@@ -40,11 +40,13 @@ their predicates and core entry points:
 - `AbstractSolverState` (`isAbstractSolverState`, `SolverState`)
 - `AbstractStochasticProcess`
 
-`GeometricBase.interface_violations(method; include_missing = false)` checks whether an
-`AbstractMethod` instance satisfies its ten-property contract (`isexplicit`, `isimplicit`,
-`issymmetric`, `issymplectic`, `isenergypreserving`, `isstifflyaccurate`, `order`, `name`,
-`description`, and `reference`), returning a `Vector` of `(; f, kind, detail)` named tuples for
-`:shadowed`, `:throws`, `:type`, and (when requested) `:missing` violations.
+`GeometricBase.interface_violations(method; include_missing = false)` inspects the ten-property
+`AbstractMethod` contract (`isexplicit`, `isimplicit`, `issymmetric`, `issymplectic`,
+`isenergypreserving`, `isstifflyaccurate`, `order`, `name`, `description`, and `reference`),
+returning a `Vector` of `(; f, kind, detail)` named tuples. By default (`include_missing = false`),
+it reports only `:shadowed`, `:throws`, and `:type` violations, so an `AbstractMethod` with
+unimplemented properties can return an empty vector even though `isAbstractMethod(method)` is
+`false`; pass `include_missing = true` to also check for `:missing` properties.
 
 ### Shared Generic API and Sentinel Types
 
